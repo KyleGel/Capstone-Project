@@ -1,0 +1,42 @@
+{
+  "Comment": "Image Processing Workflow",
+  "StartAt": "ResizeImageTask",
+  "States": {
+    "ResizeImageTask": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "arn:aws:lambda:ca-central-1:209479270268:function:resize_img",
+        "Payload.$": "$"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.TaskFailed",
+            "Image Resizing Failed"
+          ],
+          "Next": "ImageResizingFailed"
+        }
+      ],
+      "Next": "CheckResizeStatus"
+    },
+    "CheckResizeStatus": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.Payload.status",
+          "StringEquals": "SUCCESS",
+          "Next": "ImageResizingSucceeded"
+        }
+      ],
+      "Default": "ImageResizingFailed"
+    },
+    "ImageResizingSucceeded": {
+      "Type": "Succeed"
+    },
+    "ImageResizingFailed": {
+      "Type": "Fail",
+      "Cause": "Image resizing failed, check Lambda logs for details."
+    }
+  }
+}
